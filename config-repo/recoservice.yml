@@ -5,6 +5,18 @@ server:
 spring:
   application:
     name: recoservice
+  datasource:
+    url: ${RECOIA_RECOMMENDATION_DB_URL:jdbc:mysql://localhost:3308/recommendation_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
 
   jackson:
     default-property-inclusion: non_null
