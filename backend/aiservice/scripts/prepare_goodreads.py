@@ -36,6 +36,7 @@ def main():
         RAW / "goodreads_books.json.gz",
         RAW / "goodreads_interactions.csv",
         RAW / "goodreads_book_genres_initial.json.gz",
+        RAW / "goodreads_book_authors.json.gz",
         RAW / "book_id_map.csv",
     ]
     missing = [str(p) for p in required if not p.exists()]
@@ -51,8 +52,15 @@ def main():
         title = (row.get("title") or "").strip()
         if not book_id or not title:
             continue
-        authors_raw = row.get("authors") or ""
-        authors = [a.strip() for a in authors_raw.split(";") if a.strip()] if isinstance(authors_raw, str) else [str(a) for a in authors_raw]
+        authors_raw = row.get("authors") or []
+        if isinstance(authors_raw, str):
+            author_ids = [a.strip() for a in authors_raw.split(";") if a.strip()]
+        else:
+            author_ids = [
+                str(a.get("author_id")) if isinstance(a, dict) and a.get("author_id") else str(a)
+                for a in authors_raw if a
+            ]
+        authors = []
         try:
             ratings_count = int(row.get("ratings_count") or 0)
         except (ValueError, TypeError):
@@ -65,6 +73,7 @@ def main():
             "book_id": book_id,
             "title": title,
             "authors": authors,
+            "_author_ids": author_ids,
             "description": row.get("description") or "",
             "average_rating": average_rating,
             "ratings_count": ratings_count,
@@ -84,7 +93,19 @@ def main():
 
     books = [entry[3] for entry in sorted(heap, key=lambda x: x[:3], reverse=True)]
     selected_ids = {b["book_id"] for b in books}
+    selected_author_ids = {author_id for book in books for author_id in book.get("_author_ids", [])}
     print(f"Livres retenus : {len(books)}")
+
+    print("Résolution des identifiants d'auteurs en noms...")
+    author_names = {}
+    for row in parse_json_lines(RAW / "goodreads_book_authors.json.gz"):
+        author_id = str(row.get("author_id") or "")
+        if author_id in selected_author_ids and row.get("name"):
+            author_names[author_id] = str(row["name"]).strip()
+    for book in books:
+        # Les noms sont préférés; les identifiants sans nom connu sont ignorés.
+        book["authors"] = [author_names[x] for x in book.get("_author_ids", []) if x in author_names]
+        book.pop("_author_ids", None)
 
     print("Lecture des genres uniquement pour les livres sélectionnés...")
     book_by_id = {b["book_id"]: b for b in books}

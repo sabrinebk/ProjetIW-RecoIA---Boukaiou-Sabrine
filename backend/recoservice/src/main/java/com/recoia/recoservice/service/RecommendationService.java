@@ -19,15 +19,18 @@ public class RecommendationService {
     private final UserServiceClient userClient;
     private final InteractionServiceClient interactionClient;
     private final AIServiceClient aiClient;
+    private final RecommendationHistoryService historyService;
 
     public RecommendationService(
             UserServiceClient userClient,
             InteractionServiceClient interactionClient,
-            AIServiceClient aiClient) {
+            AIServiceClient aiClient,
+            RecommendationHistoryService historyService) {
 
         this.userClient = userClient;
         this.interactionClient = interactionClient;
         this.aiClient = aiClient;
+        this.historyService = historyService;
     }
 
     public RecommendationResponse generate(
@@ -68,19 +71,25 @@ public class RecommendationService {
                 aiClient.recommend(request);
 
         // 5. Retourner les recommandations.
-        return new RecommendationResponse(
+        RecommendationResponse response = new RecommendationResponse(
                 userId,
-                aiResponse.items() == null
-                        ? 0
-                        : aiResponse.items().size(),
+                aiResponse.items() == null ? 0 : aiResponse.items().size(),
                 Instant.now(),
-                aiResponse.items() == null
-                        ? List.of()
-                        : aiResponse.items()
+                aiResponse.items() == null ? List.of() : aiResponse.items()
         );
+
+        // Persiste chaque livre recommandé pour retrouver l'historique après reconnexion.
+        historyService.save(response);
+        return response;
     }
 
     public Object getAIStatus() {
         return aiClient.getModelStatus();
+    }
+
+    public List<RecommendationResponse> getHistory(String token) {
+        JsonNode profile = userClient.getMyProfile(token);
+        Long userId = userClient.extractUserId(profile);
+        return historyService.history(userId);
     }
 }
