@@ -1,43 +1,12 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
-type Role = 'student' | 'admin';
-type Page = 'home'|'login'|'register'|'dashboard'|'catalog'|'detail'|'recommendations'|'favorites'|'profile'|'admin-books'|'admin-import'|'admin-analytics';
-interface Book { bookId:number; title:string; isbn?:string; description?:string; publicationYear?:number; pageCount?:number; language?:string; coverUrl?:string; averageRating?:number; authors?:({name:string}|string)[]; categories?:({name:string}|string)[]; }
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.html',styleUrl:'./app.scss'})
-export class App implements OnInit {
-  readonly page=signal<Page>('home'); readonly role=signal<Role>('student'); readonly token=signal<string>(typeof localStorage!=='undefined'?localStorage.getItem('recoia_token')||'':'');
-  readonly userName=signal('Étudiant'); readonly books=signal<Book[]>([]); readonly selected=signal<Book|null>(null); readonly favorites=signal<number[]>([]); readonly recommendations=signal<any[]>([]);
-  readonly loading=signal(false); readonly notice=signal(''); readonly search=signal(''); readonly category=signal('Toutes'); readonly categories=signal<string[]>(['Technology & Programming','Science & Mathematics','Fantasy','Fiction','Personal Development']);
-  readonly isLoggedIn=computed(()=>!!this.token()); readonly filteredBooks=computed(()=>this.books().filter(b=>(!this.search()||b.title?.toLowerCase().includes(this.search().toLowerCase())||(b.authors||[]).some(a=>(typeof a==='string'?a:a.name).toLowerCase().includes(this.search().toLowerCase())))&&(this.category()==='Toutes'||(b.categories||[]).some(c=>(typeof c==='string'?c:c.name)===this.category()))));
-  email=''; password=''; firstName=''; lastName=''; studyTrack=''; language='Français'; interests:string[]=[]; bookForm:any={title:'',isbn:'',description:'',publicationYear:new Date().getFullYear(),pageCount:0,language:'Français',authors:'',categories:''}; editingId:number|null=null; importFile:File|null=null;
-  private readonly api='http://localhost:8080';
-  constructor(private http:HttpClient){}
-  ngOnInit(){this.loadBooks(); if(this.token()) {this.role.set((localStorage.getItem('recoia_role') as Role)||'student');this.userName.set(localStorage.getItem('recoia_name')||'Mon compte');}}
-  go(p:Page){this.page.set(p);this.notice.set(''); if(p==='catalog'||p==='admin-books')this.loadBooks(); if(p==='recommendations')this.loadRecommendations(); if(p==='favorites')this.loadFavorites();}
-  headers(){return new HttpHeaders({Authorization:'Bearer '+this.token()});}
-  loadBooks(){this.http.get<any>(this.api+'/api/books?page=0&size=50&sortBy=createdAt&direction=DESC').subscribe({next:r=>this.books.set(r.content||r||[]),error:()=>{}});}
-  login(){this.loading.set(true);this.http.post<any>(this.api+'/api/auth/login',{email:this.email,password:this.password}).subscribe({next:r=>{const t=r.token||r.accessToken||r.jwt; if(t){this.token.set(t);localStorage.setItem('recoia_token',t);const role=(r.role||r.user?.role||'student').toLowerCase()==='admin'?'admin':'student';this.role.set(role);localStorage.setItem('recoia_role',role);this.userName.set(r.firstName||r.user?.firstName||this.email.split('@')[0]);localStorage.setItem('recoia_name',this.userName());this.go('dashboard');}else this.notice.set('Réponse de connexion inattendue. Vérifiez le format retourné par le service.');this.loading.set(false);},error:e=>{this.notice.set(e.error?.message||'Connexion impossible : vérifiez le serveur et les identifiants.');this.loading.set(false);}});}
-  register(){this.loading.set(true);const body={firstName:this.firstName,lastName:this.lastName,email:this.email,password:this.password,role:'student',studyTrack:this.studyTrack,preferredLanguage:this.language,interests:this.interests};this.http.post<any>(this.api+'/api/auth/register',body).subscribe({next:()=>{this.notice.set('Compte créé. Vous pouvez maintenant vous connecter.');this.go('login');this.loading.set(false);},error:e=>{this.notice.set(e.error?.message||'Inscription impossible. Vérifiez les champs et le service utilisateur.');this.loading.set(false);}});}
-  logout(){this.token.set('');localStorage.removeItem('recoia_token');localStorage.removeItem('recoia_role');localStorage.removeItem('recoia_name');this.go('home');}
-  toggleInterest(v:string){this.interests=this.interests.includes(v)?this.interests.filter(x=>x!==v):[...this.interests,v];}
-  openBook(b:Book){this.selected.set(b);this.go('detail');if(this.token())this.http.post(this.api+'/api/v1/interactions/views',{bookId:b.bookId},{headers:this.headers()}).subscribe({error:()=>{}});}
-  loadRecommendations(){this.http.get<any>(this.api+'/api/recommendations',{headers:this.headers()}).subscribe({next:r=>this.recommendations(r.content||r||[]),error:()=>this.recommendations([])});}
-  loadFavorites(){this.http.get<any>(this.api+'/api/v1/interactions/favorites',{headers:this.headers()}).subscribe({next:r=>this.favorites((r||[]).map((x:any)=>x.bookId)),error:()=>{}});}
-  addFavorite(b:Book){this.http.post(this.api+'/api/v1/interactions/favorites',{bookId:b.bookId},{headers:this.headers()}).subscribe({next:()=>{this.favorites([...this.favorites(),b.bookId]);this.notice('Livre ajouté aux favoris.');},error:()=>this.notice('Impossible de mettre à jour les favoris.')});}
-  rate(b:Book,stars:number){this.http.post(this.api+'/api/v1/interactions/ratings',{bookId:b.bookId,stars},{headers:this.headers()}).subscribe({next:()=>this.notice('Votre note a été enregistrée.'),error:()=>this.notice('Échec de l’enregistrement de la note.')});}
-  feedback(item:any,verdict:'ACCEPTED'|'REJECTED'){this.http.post(this.api+'/api/v1/interactions/recommendation-feedback',{bookId:item.bookId||item.book?.bookId,recommendationId:item.recommendationId,verdict},{headers:this.headers()}).subscribe({next:()=>{this.notice(verdict==='ACCEPTED'?'Merci ! Recommandation acceptée.':'Votre retour a été pris en compte.');this.loadRecommendations();},error:()=>this.notice('Retour non enregistré.')});}
-  saveBook(){const b={...this.bookForm,authors:this.bookForm.authors.split(',').map((x:string)=>x.trim()).filter(Boolean),categories:this.bookForm.categories.split(',').map((x:string)=>x.trim()).filter(Boolean)};const req=this.editingId?this.http.put(this.api+'/api/books/'+this.editingId,b,{headers:this.headers()}):this.http.post(this.api+'/api/books',b,{headers:this.headers()});req.subscribe({next:()=>{this.notice('Livre enregistré.');this.loadBooks();this.resetBookForm();},error:e=>this.notice(e.error?.message||'Enregistrement impossible.')});}
-  editBook(b:Book){this.editingId=b.bookId;this.bookForm={...b,authors:(b.authors||[]).map(a=>typeof a==='string'?a:a.name).join(', '),categories:(b.categories||[]).map(c=>typeof c==='string'?c:c.name).join(', ')};window.scrollTo({top:0,behavior:'smooth'});}
-  deleteBook(b:Book){if(!confirm('Supprimer « '+b.title+' » ?'))return;this.http.delete(this.api+'/api/books/'+b.bookId,{headers:this.headers()}).subscribe({next:()=>{this.notice('Livre supprimé.');this.loadBooks();},error:()=>this.notice('Suppression impossible.')});}
-  resetBookForm(){this.editingId=null;this.bookForm={title:'',isbn:'',description:'',publicationYear:new Date().getFullYear(),pageCount:0,language:'Français',authors:'',categories:''};}
-  onFile(e:Event){const f=(e.target as HTMLInputElement).files?.[0];this.importFile=f||null;}
-  importCatalog(){if(!this.importFile)return;const data=new FormData();data.append('file',this.importFile);this.http.post<any>(this.api+'/api/books/import',data,{headers:this.headers()}).subscribe({next:r=>{this.notice('Import terminé : '+JSON.stringify(r));this.loadBooks();},error:e=>this.notice(e.error?.message||'Import échoué.')});}
-  uploadCover(e:Event){const f=(e.target as HTMLInputElement).files?.[0];if(!f)return;const data=new FormData();data.append('file',f);this.http.post<any>(this.api+'/api/books/media',data,{headers:this.headers()}).subscribe({next:r=>{this.bookForm.coverUrl=r.url||r.coverUrl||'';this.notice('Couverture téléversée.');},error:()=>this.notice('Téléversement impossible.')});}
-  refreshModel(){this.http.post(this.api+'/api/recommendations/reindex',{}, {headers:this.headers()}).subscribe({next:()=>this.notice('Demande de réindexation envoyée.'),error:()=>this.notice('Réindexation indisponible : vérifiez la route exposée par le Reco-service.')});}
-  getCover(b:Book){return b.coverUrl||'https://placehold.co/240x340/F2F2F2/592222?text=RecoIA';}
-  authors(b:Book){return (b.authors||[]).map(a=>typeof a==='string'?a:a.name).join(', ')||'Auteur inconnu';}
-  cats(b:Book){return (b.categories||[]).map(c=>typeof c==='string'?c:c.name).join(', ')||'Général';}
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet],
+  templateUrl: './app.html',
+  styleUrl: './app.scss'
+})
+export class App {
+  protected readonly title = signal('frontend');
 }
