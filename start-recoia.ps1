@@ -3,7 +3,8 @@ param(
   [switch]$SkipAi,
   [switch]$SkipJava,
   [string]$DbUsername = "root",
-  [string]$DbPassword = ""
+  [string]$DbPassword = "",
+  [string]$RecommendationDbName = "recommendation_db"
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -27,6 +28,7 @@ if ($env:RECOIA_JWT_SECRET.Length -ne 44) { throw "Invalid JWT secret in $Secret
 $env:RECOIA_CONFIG_REPO = ($ConfigRepo -replace '\\', '/')
 $env:DB_USERNAME = $DbUsername
 $env:DB_PASSWORD = $DbPassword
+$env:RECOIA_RECOMMENDATION_DB_URL = "jdbc:mysql://localhost:3308/$RecommendationDbName?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC"
 $env:EUREKA_URL = "http://localhost:8761/eureka/"
 Write-Host "Shared JWT secret loaded for every service." -ForegroundColor Green
 Write-Host "Ensure MySQL is running on localhost:3308 before starting services. Each service has its own database URL." -ForegroundColor Yellow

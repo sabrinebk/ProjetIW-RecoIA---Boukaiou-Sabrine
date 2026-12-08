@@ -7,6 +7,7 @@ Le catalogue officiel est MySQL, géré exclusivement par Bookservice. Les fichi
 Le script `scripts/prepare_goodreads.py` attend ces fichiers dans `data/raw/`:
 - `goodreads_books.json.gz`
 - `goodreads_book_genres_initial.json.gz`
+- `goodreads_book_authors.json.gz`
 - `goodreads_interactions.csv`
 - `book_id_map.csv`
 
