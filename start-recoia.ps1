@@ -2,7 +2,6 @@
 param(
   [switch]$SkipAi,
   [switch]$SkipJava,
-  [string]$DbUrl = "jdbc:mysql://localhost:3308",
   [string]$DbUsername = "root",
   [string]$DbPassword = ""
 )
@@ -25,7 +24,7 @@ if (-not (Test-Path $SecretFile)) {
 }
 $env:RECOIA_JWT_SECRET = (Get-Content -Raw $SecretFile).Trim()
 if ($env:RECOIA_JWT_SECRET.Length -ne 44) { throw "Invalid JWT secret in $SecretFile. Delete this file to regenerate it." }
-$env:RECOIA_CONFIG_REPO = $ConfigRepo
+$env:RECOIA_CONFIG_REPO = ($ConfigRepo -replace '\\', '/')
 $env:DB_USERNAME = $DbUsername
 $env:DB_PASSWORD = $DbPassword
 $env:EUREKA_URL = "http://localhost:8761/eureka/"
