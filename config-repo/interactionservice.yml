@@ -1,14 +1,12 @@
 server:
   port: 8083
-
 spring:
   application:
     name: interactionservice
   datasource:
-    url: jdbc:mysql://localhost:3308/interaction_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
-    username: root
-    password: 
-
+    url: ${DB_URL:jdbc:mysql://localhost:3308/interaction_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update
@@ -17,26 +15,22 @@ spring:
       hibernate:
         format_sql: true
     open-in-view: false
-
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
   instance:
     prefer-ip-address: true
-    appname: INTERACTIONSERVICE
-
 management:
   endpoints:
     web:
       exposure:
         include: health,info
-# JWT 
 recoia:
   security:
     jwt:
       issuer: recoia-user-service
       expiration: 7200000
-      secret: ${RECOIA_JWT_SECRET:LR7s9GYV3D+hRBife/TRH8CjcRcf3sQn09wxmmEt4Zo=}
+      secret: ${RECOIA_JWT_SECRET}
