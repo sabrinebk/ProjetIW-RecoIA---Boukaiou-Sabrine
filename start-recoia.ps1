@@ -26,12 +26,11 @@ if (-not (Test-Path $SecretFile)) {
 $env:RECOIA_JWT_SECRET = (Get-Content -Raw $SecretFile).Trim()
 if ($env:RECOIA_JWT_SECRET.Length -ne 44) { throw "Invalid JWT secret in $SecretFile. Delete this file to regenerate it." }
 $env:RECOIA_CONFIG_REPO = $ConfigRepo
-$env:DB_URL = "$DbUrl/user_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC"
 $env:DB_USERNAME = $DbUsername
 $env:DB_PASSWORD = $DbPassword
 $env:EUREKA_URL = "http://localhost:8761/eureka/"
 Write-Host "Shared JWT secret loaded for every service." -ForegroundColor Green
-Write-Host "Ensure MySQL is running on localhost:3308 before starting services." -ForegroundColor Yellow
+Write-Host "Ensure MySQL is running on localhost:3308 before starting services. Each service has its own database URL." -ForegroundColor Yellow
 
 function Start-RecoService([string]$Name, [string]$Folder) {
   $Path = Join-Path $Backend $Folder
