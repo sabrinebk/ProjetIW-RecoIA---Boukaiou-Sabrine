@@ -1,0 +1,49 @@
+# Dashboard administrateur (POST /api/v1/analytics/graphql, rôle ADMIN).
+# Dates : ISO-8601 "2026-12-01" ou "2026-12-01T10:30:00". "to" sans heure est inclusif.
+# Par défaut : les 30 derniers jours. Maximum : 366 jours. limit : 1 à 100 (10 par défaut).
+
+type Query {
+    # Tableau de bord complet : le client ne paie que les champs qu'il demande.
+    dashboard(from: String, to: String, limit: Int): Dashboard!
+    mostViewedBooks(from: String, to: String, limit: Int): [BookStat!]!
+    mostRecommendedBooks(from: String, to: String, limit: Int): [BookStat!]!
+    recommendationStats(from: String, to: String): RecommendationStats!
+    activity(from: String, to: String): [ActivityPoint!]!
+}
+
+type Dashboard {
+    from: String!
+    to: String!
+    totalEvents: Int!
+    distinctUsers: Int!
+    totalViews: Int!
+    mostViewedBooks: [BookStat!]!
+    mostRecommendedBooks: [BookStat!]!
+    recommendationStats: RecommendationStats!
+    activity: [ActivityPoint!]!
+}
+
+# Les titres sont dans Book Service : récupérer les livres par bookId via le catalogue.
+type BookStat {
+    bookId: ID!
+    count: Int!
+}
+
+# acceptanceRate / rejectionRate : parmi les recommandations ayant reçu un retour.
+# feedbackRate : part des recommandations affichées ayant reçu un retour.
+type RecommendationStats {
+    shown: Int!
+    accepted: Int!
+    rejected: Int!
+    acceptanceRate: Float!
+    rejectionRate: Float!
+    feedbackRate: Float!
+}
+
+type ActivityPoint {
+    date: String!
+    views: Int!
+    recommendationsShown: Int!
+    recommendationsAccepted: Int!
+    recommendationsRejected: Int!
+}

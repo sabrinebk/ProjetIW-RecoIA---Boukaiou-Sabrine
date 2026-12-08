@@ -1,0 +1,33 @@
+cat > .gitignore <<'EOF'
+# Python environments
+.venv/
+venv/
+env/
+**/.venv/
+**/venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
+**/node_modules/
+
+# Build files
+dist/
+build/
+target/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Large Goodreads dataset
+backend/aiservice/data/raw/goodreads_books.json.gz
+
+# Temporary files
+*.log
+.DS_Store
+EOF

@@ -1,0 +1,3 @@
+title,isbn,description,publication_year,page_count,language,cover_url,preview_url,authors,categories
+Effective Java,9780134685991,Java best practices,2018,416,English,,,Joshua Bloch,Programming;Software Engineering
+Clean Code,9780132350884,A handbook of agile software craftsmanship,2008,464,English,,,Robert C. Martin,Programming;Software Engineering

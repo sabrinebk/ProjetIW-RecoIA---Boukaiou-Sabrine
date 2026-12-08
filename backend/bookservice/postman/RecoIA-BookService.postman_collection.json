@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "RecoIA - Catalog Service",
+    "description": "Tests REST du Book/Catalog Service. Définir baseUrl et adminToken dans les variables de collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8082" },
+    { "key": "adminToken", "value": "COLLER_LE_JWT_ADMIN_ICI" },
+    { "key": "bookId", "value": "1" },
+    { "key": "isbn", "value": "9780134685991" }
+  ],
+  "item": [
+    {
+      "name": "Books - CRUD",
+      "item": [
+        { "name": "POST - Create book", "request": { "method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "auth": {"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]}, "body": {"mode":"raw","raw":"{\n  \"title\": \"Effective Java\",\n  \"isbn\": \"{{isbn}}\",\n  \"description\": \"Java best practices\",\n  \"publicationYear\": 2018,\n  \"pageCount\": 416,\n  \"language\": \"English\",\n  \"authors\": [\"Joshua Bloch\"],\n  \"categories\": [\"Programming\", \"Software Engineering\"]\n}","options":{"raw":{"language":"json"}}}, "url":"{{baseUrl}}/api/books" } },
+        { "name": "GET - All books", "request": {"method":"GET","url":"{{baseUrl}}/api/books?page=0&size=10&sortBy=createdAt&direction=DESC"} },
+        { "name": "GET - Book by ID", "request": {"method":"GET","url":"{{baseUrl}}/api/books/{{bookId}}"} },
+        { "name": "GET - Search books", "request": {"method":"GET","url":"{{baseUrl}}/api/books/search?keyword=Java&language=English&page=0&size=10"} },
+        { "name": "PUT - Update book", "request": {"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"body":{"mode":"raw","raw":"{\n  \"title\": \"Effective Java - Updated\",\n  \"isbn\": \"{{isbn}}\",\n  \"description\": \"Updated description\",\n  \"publicationYear\": 2018,\n  \"pageCount\": 416,\n  \"language\": \"English\",\n  \"authors\": [\"Joshua Bloch\"],\n  \"categories\": [\"Programming\"]\n}","options":{"raw":{"language":"json"}}},"url":"{{baseUrl}}/api/books/{{bookId}}"} },
+        { "name": "DELETE - Delete book", "request": {"method":"DELETE","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"url":"{{baseUrl}}/api/books/{{bookId}}"} }
+      ]
+    },
+    {
+      "name": "Authors and categories",
+      "item": [
+        {"name":"GET - Authors","request":{"method":"GET","url":"{{baseUrl}}/api/authors"}},
+        {"name":"GET - Categories","request":{"method":"GET","url":"{{baseUrl}}/api/categories"}},
+        {"name":"POST - Create author","request":{"method":"POST","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"name\":\"Ursula K. Le Guin\",\"biography\":\"American author\"}","options":{"raw":{"language":"json"}}},"url":"{{baseUrl}}/api/authors"}},
+        {"name":"POST - Create category","request":{"method":"POST","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"name\":\"Fantasy\"}","options":{"raw":{"language":"json"}}},"url":"{{baseUrl}}/api/categories"}}
+      ]
+    },
+    {
+      "name": "Images, import and metadata",
+      "item": [
+        {"name":"POST - Upload cover (form-data file)","request":{"method":"POST","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"body":{"mode":"formdata","formdata":[{"key":"file","type":"file","src":""}]},"url":"{{baseUrl}}/api/books/media"}},
+        {"name":"POST - Import CSV or JSON (form-data file)","request":{"method":"POST","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"body":{"mode":"formdata","formdata":[{"key":"file","type":"file","src":""}]},"url":"{{baseUrl}}/api/books/import"}},
+        {"name":"GET - Lookup metadata by ISBN","request":{"method":"GET","url":"{{baseUrl}}/api/books/metadata/{{isbn}}"}},
+        {"name":"POST - Enrich existing book","request":{"method":"POST","auth":{"type":"bearer","bearer":[{"key":"token","value":"{{adminToken}}","type":"string"}]},"url":"{{baseUrl}}/api/books/{{bookId}}/enrich?isbn={{isbn}}"}}
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "item": [
+        {"name":"Query - list books","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"query\":\"query { books(page: 0, size: 10) { content { bookId title isbn authors { name } categories { name } } totalElements totalPages number size } }\"}","options":{"raw":{"language":"json"}}},"url":"{{baseUrl}}/graphql"}}
+      ]
+    }
+  ]
+}

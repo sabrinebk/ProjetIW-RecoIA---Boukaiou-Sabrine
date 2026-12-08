@@ -1,0 +1,58 @@
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+
+          # Routes des microservices
+          routes:
+
+            # User Service
+            - id: userservice
+              uri: lb://USERSERVICE
+              predicates:
+                - Path=/api/v1/users/**
+
+            # Book Service
+            - id: bookservice
+              uri: lb://BOOKSERVICE
+              predicates:
+                - Path=/api/v1/books/**,/api/v1/categories/**
+
+            # Interaction Service
+            - id: interactionservice
+              uri: lb://INTERACTIONSERVICE
+              predicates:
+                - Path=/api/v1/interactions/**,/api/v1/favorites/**,/api/v1/ratings/**
+
+            # Recommendation Service
+            - id: recoservice
+              uri: lb://RECOSERVICE
+              predicates:
+                - Path=/api/v1/recommendations/**
+
+            # Analytics Service
+            - id: analyticsservice
+              uri: lb://ANALYTICSSERVICE
+              predicates:
+                - Path=/api/v1/analytics/**
+
+          # CORS
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowed-origin-patterns:
+                  - "http://localhost:4200"
+                allowed-methods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowed-headers:
+                  - "*"
+                allow-credentials: true
+                max-age: 3600

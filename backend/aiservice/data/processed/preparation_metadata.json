@@ -1,0 +1,8 @@
+{
+  "source": "Goodreads public dataset",
+  "max_books_requested": 500,
+  "books_selected": 500,
+  "max_interactions_requested": 500,
+  "interactions_selected_total": 500,
+  "limits_enforced": true
+}

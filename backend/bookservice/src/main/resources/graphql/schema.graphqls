@@ -1,0 +1,9 @@
+type Query {
+  books(page: Int = 0, size: Int = 10): BookPage!
+  book(id: ID!): Book
+  searchBooks(keyword: String, author: String, category: String, language: String, year: Int, page: Int = 0, size: Int = 10): BookPage!
+}
+type BookPage { content: [Book!]!, totalElements: Int!, totalPages: Int!, number: Int!, size: Int! }
+type Book { bookId: ID!, title: String!, isbn: String, description: String, publicationYear: Int, pageCount: Int, language: String, coverUrl: String, previewUrl: String, createdAt: String, authors: [Author!]!, categories: [Category!]! }
+type Author { authorId: ID!, name: String!, biography: String }
+type Category { categoryId: ID!, name: String! }

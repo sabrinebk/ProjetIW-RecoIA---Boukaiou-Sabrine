@@ -1,0 +1,17 @@
+﻿fastapi>=0.115,<1.0
+uvicorn[standard]>=0.34,<1.0
+# gRPC reste optionnel ; REST est le mode de démarrage principal.
+grpcio>=1.70
+grpcio-tools>=1.70
+protobuf>=5.29,<7
+# Versions stables compatibles avec l'ancienne intégration Transformers,
+# sans la dépendance kernels introduite dans les versions récentes.
+sentence-transformers==3.4.1
+transformers==4.48.3
+huggingface-hub==0.28.1
+tokenizers==0.21.0
+numpy>=1.26,<3
+requests>=2.32
+httpx>=0.28
+python-dotenv>=1.0
+pydantic-settings>=2.7
